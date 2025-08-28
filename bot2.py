@@ -1,0 +1,74 @@
+import random
+import copy
+
+def is_valid_move(state, x, y, color):
+    if state[y][x] != '_':
+        return False
+    
+    opponent = 'W' if color == 0 else 'B'
+    player = 'B' if color == 0 else 'W'
+    
+    directions = [(-1, 0), (1, 0), (0, -1), (0, 1), (-1, -1), (1, 1), (-1, 1), (1, -1)]
+    for dx, dy in directions:
+        nx, ny = x + dx, y + dy
+        found_opponent = False
+        while 0 <= nx < len(state[0]) and 0 <= ny < len(state):
+            if state[ny][nx] == opponent:
+                found_opponent = True
+            elif state[ny][nx] == player and found_opponent:
+                return True
+            else:
+                break
+            nx += dx
+            ny += dy
+    
+    return False
+
+def get_valid_moves(state, color):
+    return [(x, y) for y in range(len(state)) for x in range(len(state[0])) if is_valid_move(state, x, y, color)]
+
+def apply_move(state, x, y, color):
+    new_state = copy.deepcopy(state)
+    player = 'B' if color == 0 else 'W'
+    new_state[y][x] = player
+    return new_state
+
+def evaluate_board(state, color):
+    player = 'B' if color == 0 else 'W'
+    return sum(row.count(player) for row in state)
+
+def minimax(state, depth, maximizing, color):
+    valid_moves = get_valid_moves(state, color if maximizing else 1 - color)
+    if depth == 0 or not valid_moves:
+        return evaluate_board(state, color), None
+    
+    best_move = None
+    if maximizing:
+        max_eval = float('-inf')
+        for move in valid_moves:
+            new_state = apply_move(state, move[0], move[1], color)
+            eval_score, _ = minimax(new_state, depth - 1, False, color)
+            if eval_score > max_eval:
+                max_eval = eval_score
+                best_move = move
+        return max_eval, best_move
+    else:
+        min_eval = float('inf')
+        for move in valid_moves:
+            new_state = apply_move(state, move[0], move[1], 1 - color)
+            eval_score, _ = minimax(new_state, depth - 1, True, color)
+            if eval_score < min_eval:
+                min_eval = eval_score
+                best_move = move
+        return min_eval, best_move
+
+def play(total_turns, turn_no, color, state, result):
+    remaining_moves = total_turns - turn_no
+    depth = remaining_moves if remaining_moves <= 3 else 3  # Use depth = remaining_moves in the last 8 turns
+
+    _, best_move = minimax(state, depth, maximizing=True, color=color)
+    
+    if best_move:
+        result[0], result[1] = best_move
+    else:
+        result[0], result[1] = 0, 0
